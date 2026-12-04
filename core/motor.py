@@ -74,7 +74,8 @@ class MotorConversacional:
             usuario_id, {"estado": Estado.INICIO, "datos": {}}
         )
 
-        comando = texto.lower()
+        # En grupos Telegram manda "/start@NombreDelBot"
+        comando = texto.lower().split("@", 1)[0] if texto.startswith("/") else texto.lower()
         if comando == COMANDO_AYUDA:
             return [AYUDA]
         if comando == COMANDO_CANCELAR:

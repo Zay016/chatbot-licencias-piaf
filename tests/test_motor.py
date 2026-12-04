@@ -132,3 +132,7 @@ def test_saldo_cero_corta_apenas_ingresa_el_legajo(motor):
     # vuelve al inicio: lo siguiente que escriba no se toma como fecha
     assert "/start" in _decir(motor, MANANA)[0]
 
+def test_start_con_nombre_del_bot(motor):
+    respuestas = _decir(motor, "/start@PiafLicenciasBot")
+    assert any("numero de legajo" in r for r in respuestas)
+
