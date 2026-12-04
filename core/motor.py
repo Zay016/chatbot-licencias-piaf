@@ -122,6 +122,14 @@ class MotorConversacional:
                 f"o escribi {COMANDO_CANCELAR} para salir."
             ]
 
+        if empleado["saldo"] <= 0:
+            self._avanzar(sesion, "sin_saldo")
+            return [
+                f"Hola {empleado['nombre']}. No tenes dias de vacaciones disponibles "
+                "(saldo: 0), asi que no se puede registrar una solicitud.",
+                "Si pensas que es un error, consultalo con Administracion.",
+            ]
+
         sesion["datos"]["empleado"] = empleado
         self._avanzar(sesion, "legajo_valido")
         return [

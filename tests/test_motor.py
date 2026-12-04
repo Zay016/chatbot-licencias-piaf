@@ -125,9 +125,10 @@ def test_cancelar_en_cualquier_paso(motor):
     assert "cancelado" in respuestas[0]
 
 
-def test_saldo_cero_no_permite_dias(motor):
+def test_saldo_cero_corta_apenas_ingresa_el_legajo(motor):
     _decir(motor, "/start")
-    _decir(motor, "1004")
-    _decir(motor, MANANA)
-    respuestas = _decir(motor, "1")
-    assert "Saldo insuficiente" in respuestas[0]
+    respuestas = _decir(motor, "1004")
+    assert "No tenes dias de vacaciones disponibles" in respuestas[0]
+    # vuelve al inicio: lo siguiente que escriba no se toma como fecha
+    assert "/start" in _decir(motor, MANANA)[0]
+

@@ -30,6 +30,7 @@ TRANSICIONES = {
         "legajo_valido": Estado.ESPERA_FECHA,
         "legajo_invalido": Estado.ESPERA_LEGAJO,      # camino infeliz: reintenta
         "legajo_inexistente": Estado.ESPERA_LEGAJO,   # camino infeliz: reintenta
+        "sin_saldo": Estado.FIN_CANCELADA,            # no tiene dias disponibles
     },
     Estado.ESPERA_FECHA: {
         "fecha_valida": Estado.ESPERA_DIAS,
