@@ -1,10 +1,9 @@
 """Definicion de la maquina de estados del proceso de licencias.
 
-Cada estado representa un paso del flujo BPMN (ver diagramas/bpmn_to_be.png).
-La tabla TRANSICIONES documenta, para cada estado, que entrada se espera
-y a que estado siguiente se pasa segun el resultado de la validacion.
-Esta tabla es la que se vuelca en el diccionario de datos del informe,
-de forma que el codigo y el diagrama queden alineados 1 a 1.
+Cada estado representa un paso del flujo BPMN To-Be (diagramas en el informe).
+La tabla TRANSICIONES dice, para cada estado, a que estado se pasa segun el
+resultado de la validacion. El motor la usa para moverse entre estados, asi
+que el codigo y el diagrama quedan alineados 1 a 1.
 """
 
 from enum import Enum, auto
@@ -20,9 +19,9 @@ class Estado(Enum):
     FIN_CANCELADA = auto()
 
 
-# Documentacion declarativa de las transiciones (estado -> {evento: estado_siguiente}).
-# motor.py consulta esta tabla real en tiempo de ejecucion: no es solo un comentario,
-# es la fuente de verdad que despues se documenta en el informe (Tabla "Maquina de estados").
+# estado -> {evento: estado_siguiente}
+# motor.py avanza SIEMPRE a traves de esta tabla (MotorConversacional._avanzar),
+# y es la misma que se documenta en el informe (Tabla "Maquina de estados").
 TRANSICIONES = {
     Estado.INICIO: {
         "start": Estado.ESPERA_LEGAJO,
@@ -48,6 +47,9 @@ TRANSICIONES = {
         "confirma_ambigua": Estado.ESPERA_CONFIRMACION,
     },
 }
+
+# Los estados finales vuelven a INICIO para poder arrancar otra solicitud.
+ESTADOS_FINALES = (Estado.FIN_REGISTRADA, Estado.FIN_CANCELADA)
 
 # Disponible desde cualquier estado (rama global del BPMN "camino infeliz: abandono").
 COMANDO_CANCELAR = "/cancelar"
