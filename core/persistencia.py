@@ -18,16 +18,40 @@ RUTA_SOLICITUDES = BASE_DIR / "datos" / "solicitudes.xlsx"
 UMBRAL_APROBACION_GERENCIAL = 10  # dias; por encima de esto, G3 deriva a Gerencia
 
 
+def _mismo_legajo(celda, legajo):
+    # En la planilla el legajo puede estar cargado como numero (1001),
+    # como texto ("1001") o como decimal (1001.0) si se pego desde otro lado.
+    if celda is None:
+        return False
+    try:
+        return int(float(str(celda).strip())) == int(legajo)
+    except ValueError:
+        return False
+
+
+def _a_entero(valor):
+    try:
+        return int(float(valor))
+    except (TypeError, ValueError):
+        return 0
+
+
 def obtener_empleado(legajo, ruta_empleados=None):
     """Devuelve un dict con los datos del empleado o None si el legajo no existe."""
     ruta_empleados = ruta_empleados or RUTA_EMPLEADOS
-    wb = load_workbook(ruta_empleados)
+    wb = load_workbook(ruta_empleados, read_only=True)
     ws = wb.active
-    for fila in ws.iter_rows(min_row=2, values_only=True):
-        legajo_fila, nombre, area, saldo = fila
-        if legajo_fila == legajo:
-            return {"legajo": legajo_fila, "nombre": nombre, "area": area, "saldo": saldo}
-    return None
+    try:
+        for fila in ws.iter_rows(min_row=2, values_only=True):
+            # Se leen solo las 4 primeras columnas: si alguien agrega columnas
+            # (observaciones, mail, etc.) no se rompe
+            legajo_fila, nombre, area, saldo = (tuple(fila) + (None,) * 4)[:4]
+            if _mismo_legajo(legajo_fila, legajo):
+                return {"legajo": int(legajo), "nombre": nombre, "area": area,
+                        "saldo": _a_entero(saldo)}
+        return None
+    finally:
+        wb.close()
 
 
 def actualizar_saldo(legajo, nuevo_saldo, ruta_empleados=None):
@@ -35,7 +59,7 @@ def actualizar_saldo(legajo, nuevo_saldo, ruta_empleados=None):
     wb = load_workbook(ruta_empleados)
     ws = wb.active
     for fila in ws.iter_rows(min_row=2):
-        if fila[0].value == legajo:
+        if _mismo_legajo(fila[0].value, legajo):
             fila[3].value = nuevo_saldo
             break
     wb.save(ruta_empleados)
@@ -46,7 +70,10 @@ def registrar_solicitud(legajo, fecha_inicio, dias, estado, ruta_solicitudes=Non
     ruta_solicitudes = ruta_solicitudes or RUTA_SOLICITUDES
     wb = load_workbook(ruta_solicitudes)
     ws = wb.active
-    siguiente_id = ws.max_row  # fila 1 = encabezado, entonces max_row-1+1 = max_row
+    # El ID es el mayor que haya + 1. No se usa max_row porque las filas vacias
+    # con formato cuentan y harian saltar la numeracion.
+    ids = [_a_entero(f[0]) for f in ws.iter_rows(min_row=2, values_only=True) if f and f[0] is not None]
+    siguiente_id = max(ids, default=0) + 1
     ws.append([
         siguiente_id,
         legajo,
