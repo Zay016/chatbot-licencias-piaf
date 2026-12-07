@@ -132,7 +132,34 @@ def test_saldo_cero_corta_apenas_ingresa_el_legajo(motor):
     # vuelve al inicio: lo siguiente que escriba no se toma como fecha
     assert "/start" in _decir(motor, MANANA)[0]
 
+
 def test_start_con_nombre_del_bot(motor):
     respuestas = _decir(motor, "/start@PiafLicenciasBot")
     assert any("numero de legajo" in r for r in respuestas)
 
+
+def test_confirmar_no_cancela_y_no_registra(motor):
+    _decir(motor, "/start")
+    _decir(motor, "1001")
+    _decir(motor, MANANA)
+    _decir(motor, "3")
+    respuestas = _decir(motor, "no")
+    assert "cancelada" in respuestas[0]
+    assert persistencia.obtener_empleado(1001)["saldo"] == 14
+
+
+def test_mas_de_10_dias_no_descuenta_saldo_hasta_que_apruebe_gerencia(motor):
+    _decir(motor, "/start")
+    _decir(motor, "1001")
+    _decir(motor, MANANA)
+    _decir(motor, "12")
+    respuestas = _decir(motor, "si")
+    assert any("espera de aprobacion" in r for r in respuestas)
+    assert persistencia.obtener_empleado(1001)["saldo"] == 14
+
+
+def test_dos_usuarios_no_se_mezclan(motor):
+    _decir(motor, "/start", usuario="a")
+    _decir(motor, "1001", usuario="a")
+    respuestas = _decir(motor, "1001", usuario="b")
+    assert "/start" in respuestas[0]
