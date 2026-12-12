@@ -11,14 +11,14 @@ separado en el aula virtual, según lo pedido por la consigna.
 
 ```
 core/               Motor conversacional, independiente de la plataforma
-  estados.py         Máquina de estados (fuente de verdad de las transiciones)
+  estados.py         Máquina de estados: el motor solo cambia de estado a través de esta tabla
   validaciones.py     Validación de entradas (camino infeliz)
   persistencia.py     Lectura/escritura sobre planillas Excel (empleados/solicitudes)
   motor.py            Orquesta todo lo anterior; lo usan ambos front-ends
 simulador.py         Front-end de consola (sin credenciales, para probar offline)
 bot_telegram.py      Front-end de Telegram (requiere TELEGRAM_BOT_TOKEN)
 scripts/generar_datos_demo.py   Genera datos/empleados.xlsx y solicitudes.xlsx de ejemplo
-tests/               Suite de pytest (camino feliz + 8 casos de camino infeliz)
+tests/               pytest: camino feliz, camino infeliz, validaciones, planillas y tabla de estados
 ```
 
 ## Instalación
@@ -42,19 +42,36 @@ Legajos de ejemplo: `1001` a `1005` (ver `scripts/generar_datos_demo.py`).
 
 1. Creá un bot con [@BotFather](https://t.me/BotFather) y copiá el token.
 2. Copiá `.env.example` a `.env` y completá `TELEGRAM_BOT_TOKEN`.
-3. Cargá la variable de entorno y corré el bot:
+3. Corré el bot (lee el `.env` solo):
 
 ```bash
-pip install python-dotenv   # ya incluido en requirements.txt
-python -c "from dotenv import load_dotenv; load_dotenv()" # o exportar la variable manualmente
 python bot_telegram.py
 ```
 
 El token **nunca** se sube al repositorio: `.env` está en `.gitignore`.
 
+## Cómo funciona
+
+El flujo sigue el BPMN To-Be del informe: legajo → fecha de inicio → cantidad de días →
+confirmación. En cada paso se valida la entrada y, si es incorrecta, se vuelve a pedir
+(camino infeliz). `/cancelar` sale desde cualquier paso.
+
+| Regla | Qué pasa |
+|---|---|
+| Legajo inexistente o no numérico | Se vuelve a pedir |
+| Empleado con saldo 0 | Se le avisa apenas ingresa el legajo y termina |
+| Fecha mal escrita o anterior a hoy | Se vuelve a pedir |
+| Más días que el saldo | Se vuelve a pedir |
+| Hasta 10 días | Se aprueba sola y se descuenta del saldo |
+| Más de 10 días | Queda pendiente de Gerencia y **no** se descuenta todavía |
+
+Las planillas toleran los errores típicos de carga manual: legajos guardados como
+texto, columnas agregadas a la derecha y filas vacías con formato.
+
 ## Correr los tests
 
 ```bash
-pip install pytest
 python -m pytest -v
 ```
+
+27 tests, sin conexión ni token. También corren en GitHub Actions con cada push.
